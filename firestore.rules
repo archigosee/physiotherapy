@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isReceptionist() {
+      return signedIn() && role() == "receptionist";
+    }
+
+    function isDoctor() {
+      return signedIn() && role() == "doctor";
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      // First-time user profile created by the client at signup.
+      allow create: if signedIn()
+                    && request.auth.uid == uid
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.role == "receptionist";
+
+      // Role updates should be done by admin in Firebase Console/Admin SDK.
+      allow update, delete: if false;
+    }
+
+    match /patients/{patientId} {
+      allow read: if signedIn();
+      allow create: if isReceptionist();
+      allow update, delete: if false;
+    }
+
+    match /visits/{visitId} {
+      allow read: if signedIn();
+      allow create: if isReceptionist()
+                    && request.resource.data.status == "waiting";
+      allow update: if isDoctor()
+                    && resource.data.status in ["waiting", "in-consultation"]
+                    && request.resource.data.status in ["in-consultation", "completed"];
+      allow delete: if false;
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if signedIn();
+      allow create: if isReceptionist() || isDoctor();
+      allow update: if isReceptionist() || isDoctor();
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,39 @@
+export type UserRole = "receptionist" | "doctor";
+
+export interface AppUser {
+  uid: string;
+  email: string;
+  role: UserRole;
+  createdAt?: Date;
+}
+
+export interface Patient {
+  id: string;
+  name: string;
+  phone: string;
+  cardId: string;
+  createdAt?: Date;
+}
+
+export type VisitStatus = "waiting" | "in-consultation" | "completed";
+
+export interface Visit {
+  id: string;
+  patientId: string;
+  patientName: string;
+  status: VisitStatus;
+  timestamp?: Date;
+}
+
+export type AppointmentStatus = "scheduled" | "done";
+
+export interface Appointment {
+  id: string;
+  patientId: string;
+  patientName: string;
+  date: string;
+  time: string;
+  notes: string;
+  status: AppointmentStatus;
+  createdAt?: Date;
+}
