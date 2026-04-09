@@ -1,4 +1,4 @@
-export type UserRole = "receptionist" | "doctor";
+export type UserRole = "receptionist" | "doctor" | "admin";
 
 export interface AppUser {
   uid: string;
@@ -35,5 +35,14 @@ export interface Appointment {
   time: string;
   notes: string;
   status: AppointmentStatus;
+  createdAt?: Date;
+}
+
+export interface ActivityLog {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  action: string;
+  target: string;
   createdAt?: Date;
 }

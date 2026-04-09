@@ -4,21 +4,63 @@ import {
   collection,
   doc,
   getCountFromServer,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
+  serverTimestamp,
   updateDoc,
   where,
 } from "firebase/firestore";
-import { db } from "../firebase/config";
-import type { Appointment, Patient, Visit, VisitStatus } from "../types";
+import { auth, db } from "../firebase/config";
+import type {
+  ActivityLog,
+  Appointment,
+  AppUser,
+  Patient,
+  UserRole,
+  Visit,
+  VisitStatus,
+} from "../types";
 
 const patientsRef = collection(db, "patients");
 const visitsRef = collection(db, "visits");
 const appointmentsRef = collection(db, "appointments");
+const usersRef = collection(db, "users");
+const logsRef = collection(db, "activityLogs");
 
 const fromFirestoreDate = (value?: Timestamp) =>
   value ? value.toDate() : undefined;
+
+async function writeAuditLog(action: string, target: string) {
+  const actor = auth.currentUser;
+  if (!actor) return;
+  await addDoc(logsRef, {
+    actorUid: actor.uid,
+    actorEmail: actor.email ?? "unknown",
+    action,
+    target,
+    createdAt: serverTimestamp(),
+  });
+}
+
+function normalizePatientInput(input: Omit<Patient, "id" | "createdAt">) {
+  const name = input.name.trim();
+  const phone = input.phone.trim();
+  const cardId = input.cardId.trim().toUpperCase();
+
+  if (name.length < 3) throw new Error("Patient name must be at least 3 characters.");
+  if (!/^[0-9+\-\s()]{7,20}$/.test(phone)) throw new Error("Phone number format is invalid.");
+  if (cardId.length < 3) throw new Error("Card ID must be at least 3 characters.");
+
+  return { name, phone, cardId };
+}
+
+function validateAppointment(input: { date: string; time: string }) {
+  if (!input.date || !input.time) throw new Error("Date and time are required.");
+  const startsAt = new Date(`${input.date}T${input.time}:00`);
+  if (Number.isNaN(startsAt.getTime())) throw new Error("Invalid appointment date/time.");
+}
 
 export function watchPatients(callback: (patients: Patient[]) => void) {
   const q = query(patientsRef, orderBy("createdAt", "desc"));
@@ -34,6 +76,40 @@ export function watchPatients(callback: (patients: Patient[]) => void) {
       } as Patient;
     });
     callback(patients);
+  });
+}
+
+export function watchUsers(callback: (users: AppUser[]) => void) {
+  const q = query(usersRef, orderBy("email", "asc"));
+  return onSnapshot(q, (snapshot) => {
+    const users = snapshot.docs.map((entry) => {
+      const data = entry.data();
+      return {
+        uid: data.uid,
+        email: data.email,
+        role: data.role,
+        createdAt: fromFirestoreDate(data.createdAt),
+      } as AppUser;
+    });
+    callback(users);
+  });
+}
+
+export function watchRecentActivity(callback: (logs: ActivityLog[]) => void) {
+  const q = query(logsRef, orderBy("createdAt", "desc"));
+  return onSnapshot(q, (snapshot) => {
+    const logs = snapshot.docs.slice(0, 20).map((entry) => {
+      const data = entry.data();
+      return {
+        id: entry.id,
+        actorUid: data.actorUid,
+        actorEmail: data.actorEmail,
+        action: data.action,
+        target: data.target,
+        createdAt: fromFirestoreDate(data.createdAt),
+      } as ActivityLog;
+    });
+    callback(logs);
   });
 }
 
@@ -79,10 +155,15 @@ export function watchAppointments(callback: (appointments: Appointment[]) => voi
 }
 
 export async function createPatient(input: Omit<Patient, "id" | "createdAt">) {
+  const sanitized = normalizePatientInput(input);
+  const existing = await getDocs(query(patientsRef, where("cardId", "==", sanitized.cardId)));
+  if (!existing.empty) throw new Error("A patient with this Card ID already exists.");
+
   const created = await addDoc(patientsRef, {
-    ...input,
+    ...sanitized,
     createdAt: Timestamp.now(),
   });
+  await writeAuditLog("patient.create", sanitized.cardId);
   return created.id;
 }
 
@@ -93,10 +174,12 @@ export async function checkInPatient(patientId: string, patientName: string) {
     status: "waiting",
     timestamp: Timestamp.now(),
   });
+  await writeAuditLog("visit.checkin", patientName);
 }
 
 export async function updateVisitStatus(visitId: string, status: VisitStatus) {
   await updateDoc(doc(db, "visits", visitId), { status });
+  await writeAuditLog("visit.status", `${visitId}:${status}`);
 }
 
 export async function createAppointment(input: {
@@ -106,39 +189,49 @@ export async function createAppointment(input: {
   time: string;
   notes: string;
 }) {
+  validateAppointment(input);
   await addDoc(appointmentsRef, {
     ...input,
+    notes: input.notes.trim(),
     status: "scheduled",
     createdAt: Timestamp.now(),
   });
+  await writeAuditLog("appointment.create", `${input.patientName}:${input.date} ${input.time}`);
+}
+
+export async function updateUserRole(uid: string, role: UserRole) {
+  await updateDoc(doc(db, "users", uid), { role });
+  await writeAuditLog("user.role.update", `${uid}:${role}`);
+}
+
+async function getCompletedCountBetween(start: Date, end: Date) {
+  const q = query(
+    visitsRef,
+    where("status", "==", "completed"),
+    where("timestamp", ">=", Timestamp.fromDate(start)),
+    where("timestamp", "<", Timestamp.fromDate(end)),
+  );
+  const snapshot = await getCountFromServer(q);
+  return snapshot.data().count;
 }
 
 export async function getTodayCount() {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-
-  const q = query(
-    visitsRef,
-    where("status", "==", "completed"),
-    where("timestamp", ">=", Timestamp.fromDate(start)),
-    where("timestamp", "<", Timestamp.fromDate(end)),
-  );
-  const snapshot = await getCountFromServer(q);
-  return snapshot.data().count;
+  return getCompletedCountBetween(start, end);
 }
 
 export async function getMonthCount() {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
   const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return getCompletedCountBetween(start, end);
+}
 
-  const q = query(
-    visitsRef,
-    where("status", "==", "completed"),
-    where("timestamp", ">=", Timestamp.fromDate(start)),
-    where("timestamp", "<", Timestamp.fromDate(end)),
-  );
-  const snapshot = await getCountFromServer(q);
-  return snapshot.data().count;
+export async function getRangeCount(from: string, to: string) {
+  const start = new Date(`${from}T00:00:00`);
+  const endExclusive = new Date(`${to}T00:00:00`);
+  endExclusive.setDate(endExclusive.getDate() + 1);
+  return getCompletedCountBetween(start, endExclusive);
 }

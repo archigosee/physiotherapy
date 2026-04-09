@@ -42,8 +42,11 @@ export default function ReceptionistDashboard() {
       setSelectedPatient(patientId);
       setPatientForm({ name: "", phone: "", cardId: "" });
       showToast("Patient registered.", "success");
-    } catch {
-      showToast("Could not register patient.", "error");
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Could not register patient.",
+        "error",
+      );
     } finally {
       setSavingPatient(false);
     }
@@ -55,8 +58,8 @@ export default function ReceptionistDashboard() {
       setCheckingIn(true);
       await checkInPatient(selectedPatientData.id, selectedPatientData.name);
       showToast(`${selectedPatientData.name} added to queue.`, "success");
-    } catch {
-      showToast("Check-in failed.", "error");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Check-in failed.", "error");
     } finally {
       setCheckingIn(false);
     }
@@ -74,8 +77,11 @@ export default function ReceptionistDashboard() {
       });
       setAppointmentForm({ date: "", time: "", notes: "" });
       showToast("Appointment scheduled.", "success");
-    } catch {
-      showToast("Could not create appointment.", "error");
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Could not create appointment.",
+        "error",
+      );
     } finally {
       setBookingAppointment(false);
     }
@@ -105,6 +111,7 @@ export default function ReceptionistDashboard() {
             }
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             placeholder="Phone Number"
+            pattern="[0-9+\-\s()]{7,20}"
             required
           />
           <input
@@ -114,6 +121,7 @@ export default function ReceptionistDashboard() {
             }
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             placeholder="Card ID"
+            minLength={3}
             required
           />
           <button

@@ -1,5 +1,6 @@
 import { LogOut, Stethoscope } from "lucide-react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import AdminDashboard from "./components/admin/AdminDashboard";
 import LoginForm from "./components/auth/LoginForm";
 import ToastViewport from "./components/common/ToastViewport";
 import DoctorDashboard from "./components/doctor/DoctorDashboard";
@@ -39,7 +40,7 @@ export default function App() {
               Role: {role}
             </span>
             <button
-              onClick={logout}
+              onClick={() => void logout()}
               className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-sm text-white hover:bg-rose-700"
             >
               <LogOut className="size-4" />
@@ -61,20 +62,37 @@ export default function App() {
               Doctor
             </NavLink>
           ) : null}
+          {role === "admin" ? (
+            <NavLink to="/admin" className={navClass}>
+              Admin
+            </NavLink>
+          ) : null}
           <NavLink to="/reports" className={navClass}>
             Reports
           </NavLink>
         </div>
 
         <Routes>
-          <Route path="/" element={<Navigate to={role === "doctor" ? "/doctor" : "/reception"} replace />} />
+          <Route
+            path="/"
+            element={
+              <Navigate
+                to={role === "admin" ? "/admin" : role === "doctor" ? "/doctor" : "/reception"}
+                replace
+              />
+            }
+          />
+          <Route
+            path="/admin"
+            element={role === "admin" ? <AdminDashboard /> : <Navigate to="/" replace />}
+          />
           <Route
             path="/reception"
-            element={role === "receptionist" ? <ReceptionistDashboard /> : <Navigate to="/doctor" replace />}
+            element={role === "receptionist" ? <ReceptionistDashboard /> : <Navigate to="/" replace />}
           />
           <Route
             path="/doctor"
-            element={role === "doctor" ? <DoctorDashboard /> : <Navigate to="/reception" replace />}
+            element={role === "doctor" ? <DoctorDashboard /> : <Navigate to="/" replace />}
           />
           <Route path="/reports" element={<ReportsTab />} />
           <Route path="*" element={<Navigate to="/" replace />} />

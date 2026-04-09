@@ -30,8 +30,11 @@ export default function DoctorDashboard() {
       });
       setFollowUp({ date: "", time: "", notes: "" });
       showToast("Follow-up appointment created.", "success");
-    } catch {
-      showToast("Could not create follow-up.", "error");
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Could not create follow-up.",
+        "error",
+      );
     } finally {
       setSavingFollowUp(false);
     }
@@ -65,8 +68,11 @@ export default function DoctorDashboard() {
                           setUpdatingVisitId(visit.id);
                           await updateVisitStatus(visit.id, "in-consultation");
                           showToast("Consultation started.", "info");
-                        } catch {
-                          showToast("Could not update visit.", "error");
+                        } catch (error) {
+                          showToast(
+                            error instanceof Error ? error.message : "Could not update visit.",
+                            "error",
+                          );
                         } finally {
                           setUpdatingVisitId(null);
                         }
@@ -84,8 +90,11 @@ export default function DoctorDashboard() {
                           await updateVisitStatus(visit.id, "completed");
                           setSelectedVisit(visit);
                           showToast("Visit completed.", "success");
-                        } catch {
-                          showToast("Could not complete visit.", "error");
+                        } catch (error) {
+                          showToast(
+                            error instanceof Error ? error.message : "Could not complete visit.",
+                            "error",
+                          );
                         } finally {
                           setUpdatingVisitId(null);
                         }

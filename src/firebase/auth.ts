@@ -37,5 +37,7 @@ export async function getUserRole(uid: string): Promise<UserRole | null> {
   const snapshot = await getDoc(doc(db, "users", uid));
   if (!snapshot.exists()) return null;
   const role = snapshot.data().role;
-  return role === "doctor" || role === "receptionist" ? role : null;
+  return role === "doctor" || role === "receptionist" || role === "admin"
+    ? role
+    : null;
 }
