@@ -46,3 +46,12 @@ export interface ActivityLog {
   target: string;
   createdAt?: Date;
 }
+
+export interface SeenPatientRecord {
+  visitId: string;
+  patientId: string;
+  patientName: string;
+  phone: string;
+  cardId: string;
+  seenAt?: Date;
+}

@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { BarChart3 } from "lucide-react";
-import { getMonthCount, getRangeCount, getTodayCount } from "../../services/clinicService";
+import {
+  getMonthCount,
+  getRangeCount,
+  getTodayCount,
+  watchCompletedVisits,
+  watchPatients,
+} from "../../services/clinicService";
 import { useToast } from "../../hooks/useToast";
+import type { Patient, SeenPatientRecord, Visit } from "../../types";
 
 export default function ReportsTab() {
   const [today, setToday] = useState(0);
@@ -10,7 +17,12 @@ export default function ReportsTab() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [loading, setLoading] = useState(false);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [completedVisits, setCompletedVisits] = useState<Visit[]>([]);
   const { showToast } = useToast();
+
+  useEffect(() => watchPatients(setPatients), []);
+  useEffect(() => watchCompletedVisits(setCompletedVisits), []);
 
   const runBaseReport = async () => {
     try {
@@ -50,6 +62,18 @@ export default function ReportsTab() {
       setLoading(false);
     }
   };
+
+  const seenPatients: SeenPatientRecord[] = completedVisits.map((visit) => {
+    const patient = patients.find((entry) => entry.id === visit.patientId);
+    return {
+      visitId: visit.id,
+      patientId: visit.patientId,
+      patientName: visit.patientName,
+      phone: patient?.phone ?? "N/A",
+      cardId: patient?.cardId ?? "N/A",
+      seenAt: visit.timestamp,
+    };
+  });
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -92,6 +116,42 @@ export default function ReportsTab() {
           Custom Range Count: <span className="font-semibold">{customCount}</span>
         </div>
       </form>
+
+      <div className="mt-6">
+        <h3 className="mb-3 text-base font-semibold text-slate-700">Patients Seen (Completed Visits)</h3>
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50 text-left text-slate-600">
+              <tr>
+                <th className="px-3 py-2">Patient</th>
+                <th className="px-3 py-2">Phone</th>
+                <th className="px-3 py-2">Card ID</th>
+                <th className="px-3 py-2">Seen At</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white text-slate-700">
+              {seenPatients.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-3 py-3 text-center text-slate-500">
+                    No completed visits yet.
+                  </td>
+                </tr>
+              ) : (
+                seenPatients.slice(0, 50).map((entry) => (
+                  <tr key={entry.visitId}>
+                    <td className="px-3 py-2">{entry.patientName}</td>
+                    <td className="px-3 py-2">{entry.phone}</td>
+                    <td className="px-3 py-2">{entry.cardId}</td>
+                    <td className="px-3 py-2">
+                      {entry.seenAt ? entry.seenAt.toLocaleString() : "N/A"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
   );
 }

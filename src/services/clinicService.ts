@@ -134,6 +134,27 @@ export function watchWaitingRoom(callback: (visits: Visit[]) => void) {
   });
 }
 
+export function watchCompletedVisits(callback: (visits: Visit[]) => void) {
+  const q = query(
+    visitsRef,
+    where("status", "==", "completed"),
+    orderBy("timestamp", "desc"),
+  );
+  return onSnapshot(q, (snapshot) => {
+    const visits = snapshot.docs.map((entry) => {
+      const data = entry.data();
+      return {
+        id: entry.id,
+        patientId: data.patientId,
+        patientName: data.patientName,
+        status: data.status,
+        timestamp: fromFirestoreDate(data.timestamp),
+      } as Visit;
+    });
+    callback(visits);
+  });
+}
+
 export function watchAppointments(callback: (appointments: Appointment[]) => void) {
   const q = query(appointmentsRef, orderBy("date", "asc"), orderBy("time", "asc"));
   return onSnapshot(q, (snapshot) => {
