@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { LogIn, UserRound } from "lucide-react";
-import { login, register } from "../../firebase/auth";
+import { DEMO_PASSWORD, login, register } from "../../firebase/auth";
+import { isDemoMode } from "../../firebase/config";
+import { DEMO_ACCOUNTS } from "../../demo/demoStore";
 import { useToast } from "../../hooks/useToast";
 
 interface LoginFormProps {
@@ -14,6 +16,17 @@ export default function LoginForm({ onLoggedIn }: LoginFormProps) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
+
+  const demoLogin = async (demoEmail: string) => {
+    setError("");
+    try {
+      await login(demoEmail, DEMO_PASSWORD);
+      onLoggedIn();
+      showToast(`Signed in as ${demoEmail}`, "success");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Demo login failed.");
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -76,6 +89,27 @@ export default function LoginForm({ onLoggedIn }: LoginFormProps) {
       >
         {isSignup ? "Already have an account? Login" : "Need an account? Register"}
       </button>
+      {isDemoMode ? (
+        <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <p className="text-sm font-semibold text-amber-900">Demo mode: try a role</p>
+          <p className="mt-1 text-xs text-amber-800">
+            Fictional patients, data saved in this browser only. Password for all demo accounts: {DEMO_PASSWORD}
+          </p>
+          <div className="mt-3 grid gap-2">
+            {DEMO_ACCOUNTS.map((account) => (
+              <button
+                key={account.email}
+                type="button"
+                onClick={() => void demoLogin(account.email)}
+                className="flex items-center justify-between rounded-lg border border-amber-300 bg-white px-3 py-2 text-left text-sm text-slate-700 hover:bg-amber-100"
+              >
+                <span className="font-medium capitalize">{account.role}</span>
+                <span className="text-xs text-slate-500">{account.email}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
