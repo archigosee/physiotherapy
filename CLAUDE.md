@@ -42,19 +42,20 @@
 ## 7. MVP checklist
 - [x] Review + CLAUDE.md
 - [x] Demo mode: localStorage store + seed, demo auth with one-click role logins, DEMO badge, reset button
-- [x] Receptionist flow: register patient, check in (tested live); book appointment
+- [x] Receptionist flow: register patient, check in, book appointment (all tested live)
 - [x] Doctor flow: queue start/complete (tested live); cross-tab sync via storage event
 - [x] Admin roles + activity log; reports counts (tested live)
 - [x] Build passes; README demo section
 - [x] Deployed to Vercel: https://clinic-flow-demo-ecru.vercel.app
-- [ ] Portfolio updated (+ appointment booking/follow-up live test, then DONE)
+- [x] Portfolio updated (new entry id clinic-management) — project DONE 2026-11-05
 
 ## 8. Gotchas
-- Firebase Hosting CI deploys on every push to main (uses repo secrets); keep real mode working.
+- Firebase Hosting CI deploys on every push to main (uses repo secrets); keep real mode working. Passed after demo-mode commit.
+- Demo "Seen At" in reports = visit check-in timestamp (same as Firestore mode; visits have no completedAt).
 - `src/firebase/config.ts` exports null `auth`/`db` in demo mode; Firestore refs in firebaseClinicService are lazy (`xRefFn()`) so nothing touches them.
 - `vercel.json` rewrites all paths to index.html (SPA routes).
 - `npm install` rewrites package-lock.json on this machine; don't commit that diff (CI had a lockfile mismatch before).
 - `.firebase/hosting.*.cache` is committed (from earlier manual deploys).
 
 ## 9. Last updated
-- 2026-11-05: first review, CLAUDE.md; demo mode (localStorage store, demo auth, role logins); deployed to Vercel.
+- 2026-11-05: first review, CLAUDE.md; demo mode (localStorage store, demo auth, role logins); deployed to Vercel; portfolio entry; DONE.
