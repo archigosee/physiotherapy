@@ -4,23 +4,45 @@ import {
   signOut,
 } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { auth } from "./config";
-import { db } from "./config";
+import { auth, db, isDemoMode } from "./config";
+import { DEMO_PASSWORD, newId, readDb, setSessionUser, writeDb } from "../demo/demoStore";
 import type { UserRole } from "../types";
 
 export async function login(email: string, password: string) {
-  return signInWithEmailAndPassword(auth, email, password);
+  if (isDemoMode) {
+    const user = readDb().users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+    if (!user || user.password !== password) throw new Error("Invalid email or password (demo password: demo1234).");
+    setSessionUser(user.uid);
+    return;
+  }
+  await signInWithEmailAndPassword(auth, email, password);
 }
 
 export async function register(email: string, password: string) {
-  return createUserWithEmailAndPassword(auth, email, password);
+  if (isDemoMode) {
+    const clean = email.trim().toLowerCase();
+    if (readDb().users.some((u) => u.email === clean)) throw new Error("An account with this email already exists.");
+    if (password.length < 6) throw new Error("Password must be at least 6 characters.");
+    const uid = newId("user");
+    writeDb((d) => {
+      d.users.push({ uid, email: clean, password, role: "receptionist", createdAt: new Date().toISOString() });
+    });
+    setSessionUser(uid);
+    return;
+  }
+  await createUserWithEmailAndPassword(auth, email, password);
 }
 
 export async function logout() {
+  if (isDemoMode) {
+    setSessionUser(null);
+    return;
+  }
   return signOut(auth);
 }
 
 export async function ensureUserProfile(uid: string, email: string) {
+  if (isDemoMode) return; // demo users are created with a role
   const ref = doc(db, "users", uid);
   const snapshot = await getDoc(ref);
   if (!snapshot.exists()) {
@@ -34,6 +56,7 @@ export async function ensureUserProfile(uid: string, email: string) {
 }
 
 export async function getUserRole(uid: string): Promise<UserRole | null> {
+  if (isDemoMode) return readDb().users.find((u) => u.uid === uid)?.role ?? null;
   const snapshot = await getDoc(doc(db, "users", uid));
   if (!snapshot.exists()) return null;
   const role = snapshot.data().role;
@@ -41,3 +64,5 @@ export async function getUserRole(uid: string): Promise<UserRole | null> {
     ? role
     : null;
 }
+
+export { DEMO_PASSWORD };

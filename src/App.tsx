@@ -7,6 +7,8 @@ import DoctorDashboard from "./components/doctor/DoctorDashboard";
 import ReceptionistDashboard from "./components/receptionist/ReceptionistDashboard";
 import ReportsTab from "./components/reports/ReportsTab";
 import { logout } from "./firebase/auth";
+import { isDemoMode } from "./firebase/config";
+import { resetDemoData } from "./demo/demoStore";
 import { useAuthState } from "./hooks/useAuth";
 
 export default function App() {
@@ -19,6 +21,11 @@ export default function App() {
   if (!user) {
     return (
       <main className="min-h-screen bg-slate-100 p-4">
+        {isDemoMode ? (
+          <p className="mx-auto max-w-md rounded-lg bg-amber-400 px-3 py-1.5 text-center text-xs font-bold tracking-wide text-amber-950">
+            DEMO MODE: sample clinic data, no real patients
+          </p>
+        ) : null}
         <LoginForm onLoggedIn={() => undefined} />
       </main>
     );
@@ -34,11 +41,25 @@ export default function App() {
           <div className="flex items-center gap-2 text-slate-700">
             <Stethoscope className="size-5 text-blue-600" />
             <h1 className="text-lg font-semibold">Clinic Management</h1>
+            {isDemoMode ? (
+              <span className="rounded-md bg-amber-400 px-2 py-0.5 text-xs font-bold tracking-wide text-amber-950">DEMO</span>
+            ) : null}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {user.email ? <span className="hidden text-sm text-slate-500 sm:inline">{user.email}</span> : null}
             <span className="rounded-lg bg-slate-200 px-3 py-1.5 text-sm text-slate-700">
               Role: {role}
             </span>
+            {isDemoMode ? (
+              <button
+                onClick={() => {
+                  if (window.confirm("Reset all demo data to the original sample clinic?")) resetDemoData();
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                Reset demo data
+              </button>
+            ) : null}
             <button
               onClick={() => void logout()}
               className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-sm text-white hover:bg-rose-700"
