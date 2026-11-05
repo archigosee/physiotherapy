@@ -21,7 +21,11 @@ function log(action: string, target: string) {
   });
 }
 
-const toVisit = (v: ReturnType<typeof readDb>["visits"][number]): Visit => ({ ...v, timestamp: toDate(v.timestamp) });
+const toVisit = (v: ReturnType<typeof readDb>["visits"][number]): Visit => ({
+  ...v,
+  timestamp: toDate(v.timestamp),
+  completedAt: v.completedAt ? toDate(v.completedAt) : undefined,
+});
 
 export function watchPatients(callback: (patients: Patient[]) => void) {
   return subscribe(() =>
@@ -70,7 +74,7 @@ export function watchCompletedVisits(callback: (visits: Visit[]) => void) {
     callback(
       readDb()
         .visits.filter((v) => v.status === "completed")
-        .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+        .sort((a, b) => (b.completedAt ?? b.timestamp).localeCompare(a.completedAt ?? a.timestamp))
         .map(toVisit),
     ),
   );
@@ -111,6 +115,7 @@ export async function updateVisitStatus(visitId: string, status: VisitStatus) {
     const visit = db.visits.find((v) => v.id === visitId);
     if (!visit) throw new Error("Visit not found.");
     visit.status = status;
+    if (status === "completed") visit.completedAt = new Date().toISOString();
   });
   log("visit.status", `${visitId}:${status}`);
 }

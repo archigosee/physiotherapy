@@ -22,6 +22,7 @@ export interface DemoVisitRow {
   patientName: string;
   status: VisitStatus;
   timestamp: string;
+  completedAt?: string;
 }
 export interface DemoAppointmentRow {
   id: string;
@@ -103,12 +104,15 @@ function createSeed(): DemoDb {
   const completedPlan = [0, 0, 0, 1, 2, 3, 5, 6, 8, 10, 13, 15, 18, 21, 24, 27];
   completedPlan.forEach((d, i) => {
     const p = patients[i % patients.length];
+    const timestamp = d === 0 ? minutesAgo(180 - i * 40) : daysAgoAt(d, 9 + (i % 7));
     visits.push({
       id: `demo-visit-c${i + 1}`,
       patientId: p.id,
       patientName: p.name,
       status: "completed",
-      timestamp: d === 0 ? minutesAgo(180 - i * 40) : daysAgoAt(d, 9 + (i % 7)),
+      timestamp,
+      // consultation took 20-40 min after check-in
+      completedAt: new Date(new Date(timestamp).getTime() + (20 + (i % 3) * 10) * 60000).toISOString(),
     });
   });
   // Today's live queue.

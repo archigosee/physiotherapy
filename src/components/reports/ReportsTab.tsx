@@ -71,7 +71,8 @@ export default function ReportsTab() {
       patientName: visit.patientName,
       phone: patient?.phone ?? "N/A",
       cardId: patient?.cardId ?? "N/A",
-      seenAt: visit.timestamp,
+      checkedInAt: visit.timestamp,
+      seenAt: visit.completedAt ?? visit.timestamp,
     };
   });
 
@@ -126,13 +127,14 @@ export default function ReportsTab() {
                 <th className="px-3 py-2">Patient</th>
                 <th className="px-3 py-2">Phone</th>
                 <th className="px-3 py-2">Card ID</th>
-                <th className="px-3 py-2">Seen At</th>
+                <th className="px-3 py-2">Checked In</th>
+                <th className="px-3 py-2">Completed At</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white text-slate-700">
               {seenPatients.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-3 py-3 text-center text-slate-500">
+                  <td colSpan={5} className="px-3 py-3 text-center text-slate-500">
                     No completed visits yet.
                   </td>
                 </tr>
@@ -142,6 +144,9 @@ export default function ReportsTab() {
                     <td className="px-3 py-2">{entry.patientName}</td>
                     <td className="px-3 py-2">{entry.phone}</td>
                     <td className="px-3 py-2">{entry.cardId}</td>
+                    <td className="px-3 py-2">
+                      {entry.checkedInAt ? entry.checkedInAt.toLocaleString() : "N/A"}
+                    </td>
                     <td className="px-3 py-2">
                       {entry.seenAt ? entry.seenAt.toLocaleString() : "N/A"}
                     </td>

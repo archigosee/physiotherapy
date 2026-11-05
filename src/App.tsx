@@ -1,15 +1,18 @@
 import { LogOut, Stethoscope } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import AdminDashboard from "./components/admin/AdminDashboard";
 import LoginForm from "./components/auth/LoginForm";
 import ToastViewport from "./components/common/ToastViewport";
-import DoctorDashboard from "./components/doctor/DoctorDashboard";
-import ReceptionistDashboard from "./components/receptionist/ReceptionistDashboard";
-import ReportsTab from "./components/reports/ReportsTab";
 import { logout } from "./firebase/auth";
 import { isDemoMode } from "./firebase/config";
 import { resetDemoData } from "./demo/demoStore";
 import { useAuthState } from "./hooks/useAuth";
+
+// Route-level code splitting: each role screen is its own chunk.
+const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
+const DoctorDashboard = lazy(() => import("./components/doctor/DoctorDashboard"));
+const ReceptionistDashboard = lazy(() => import("./components/receptionist/ReceptionistDashboard"));
+const ReportsTab = lazy(() => import("./components/reports/ReportsTab"));
 
 export default function App() {
   const { user, loading, role } = useAuthState();
@@ -93,6 +96,7 @@ export default function App() {
           </NavLink>
         </div>
 
+        <Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading…</p>}>
         <Routes>
           <Route
             path="/"
@@ -118,6 +122,7 @@ export default function App() {
           <Route path="/reports" element={<ReportsTab />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </div>
       <ToastViewport />
     </main>

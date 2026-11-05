@@ -128,6 +128,7 @@ export function watchWaitingRoom(callback: (visits: Visit[]) => void) {
         patientName: data.patientName,
         status: data.status,
         timestamp: fromFirestoreDate(data.timestamp),
+        completedAt: fromFirestoreDate(data.completedAt),
       } as Visit;
     });
     callback(visits);
@@ -149,6 +150,7 @@ export function watchCompletedVisits(callback: (visits: Visit[]) => void) {
         patientName: data.patientName,
         status: data.status,
         timestamp: fromFirestoreDate(data.timestamp),
+        completedAt: fromFirestoreDate(data.completedAt),
       } as Visit;
     });
     callback(visits);
@@ -199,7 +201,10 @@ export async function checkInPatient(patientId: string, patientName: string) {
 }
 
 export async function updateVisitStatus(visitId: string, status: VisitStatus) {
-  await updateDoc(doc(db, "visits", visitId), { status });
+  await updateDoc(
+    doc(db, "visits", visitId),
+    status === "completed" ? { status, completedAt: Timestamp.now() } : { status },
+  );
   await writeAuditLog("visit.status", `${visitId}:${status}`);
 }
 

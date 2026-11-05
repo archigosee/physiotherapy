@@ -22,7 +22,8 @@ export interface Visit {
   patientId: string;
   patientName: string;
   status: VisitStatus;
-  timestamp?: Date;
+  timestamp?: Date; // check-in time
+  completedAt?: Date; // set when the doctor completes the visit
 }
 
 export type AppointmentStatus = "scheduled" | "done";
@@ -53,5 +54,6 @@ export interface SeenPatientRecord {
   patientName: string;
   phone: string;
   cardId: string;
-  seenAt?: Date;
+  checkedInAt?: Date;
+  seenAt?: Date; // completedAt (falls back to check-in for older visits)
 }
