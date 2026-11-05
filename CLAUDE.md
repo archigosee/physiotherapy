@@ -30,7 +30,7 @@
 - `OPERATOR_GUIDE.md`, `CLIENT_HANDOFF.md`: existing docs for the clinic client
 
 ## 5. Architecture / data
-- Collections: users{uid,email,role}, patients{name,phone,cardId,createdAt}, visits{patientId,patientName,status waiting|in-consultation|completed,timestamp}, appointments{patientId,patientName,date,time,notes,status}, activityLogs{actorUid,actorEmail,action,target,createdAt}.
+- Collections: users{uid,email,role}, patients{name,phone,cardId,createdAt}, visits{patientId,patientName,status waiting|in-consultation|completed,timestamp (check-in),completedAt (set on complete)}, appointments{patientId,patientName,date,time,notes,status}, activityLogs{actorUid,actorEmail,action,target,createdAt}.
 - Service API: watchPatients/Users/RecentActivity/WaitingRoom/CompletedVisits/Appointments (callback, returns unsubscribe); createPatient, checkInPatient, updateVisitStatus, createAppointment, updateUserRole; getTodayCount/getMonthCount/getRangeCount.
 - New users default to role receptionist (ensureUserProfile).
 
@@ -48,14 +48,17 @@
 - [x] Build passes; README demo section
 - [x] Deployed to Vercel: https://clinic-flow-demo-ecru.vercel.app
 - [x] Portfolio updated (new entry id clinic-management) — project DONE 2026-11-05
+- [x] Code-split: lazy role routes + manualChunks (firebase 331 kB, react 231 kB; was one 554 kB chunk)
+- [x] Visit `completedAt` (both services; Reports shows Checked In + Completed At)
 
 ## 8. Gotchas
 - Firebase Hosting CI deploys on every push to main (uses repo secrets); keep real mode working. Passed after demo-mode commit.
-- Demo "Seen At" in reports = visit check-in timestamp (same as Firestore mode; visits have no completedAt).
+- Old visits (and old demo localStorage) lack completedAt; UI falls back to check-in time. Report counts still filter on `timestamp` (existing index); switching to completedAt needs a new Firestore index.
+- Vite 8 (rolldown): `build.rollupOptions.output.manualChunks` function form works (vite.config.ts).
 - `src/firebase/config.ts` exports null `auth`/`db` in demo mode; Firestore refs in firebaseClinicService are lazy (`xRefFn()`) so nothing touches them.
 - `vercel.json` rewrites all paths to index.html (SPA routes).
 - `npm install` rewrites package-lock.json on this machine; don't commit that diff (CI had a lockfile mismatch before).
 - `.firebase/hosting.*.cache` is committed (from earlier manual deploys).
 
 ## 9. Last updated
-- 2026-11-05: first review, CLAUDE.md; demo mode (localStorage store, demo auth, role logins); deployed to Vercel; portfolio entry; DONE.
+- 2026-11-05: code-splitting + visit completedAt; redeployed demo (Firebase CI on push).
