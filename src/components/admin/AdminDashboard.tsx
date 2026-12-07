@@ -47,6 +47,7 @@ export default function AdminDashboard() {
                 }
                 className="rounded-lg border border-slate-300 px-2 py-1 text-sm"
               >
+                <option value="pending">Pending approval</option>
                 <option value="receptionist">Receptionist</option>
                 <option value="doctor">Doctor</option>
                 <option value="admin">Admin</option>

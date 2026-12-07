@@ -21,31 +21,37 @@ service cloud.firestore {
       return signedIn() && role() == "admin";
     }
 
+    // Approved staff. New sign-ups start as "pending" and match none of these.
+    function isStaff() {
+      return isReceptionist() || isDoctor() || isAdmin();
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
 
-      // First-time user profile created by the client at signup.
+      // First-time profile created by the client at signup. It can only ask for "pending";
+      // an admin gives it a real role.
       allow create: if signedIn()
                     && request.auth.uid == uid
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.role == "receptionist";
+                    && request.resource.data.role == "pending";
 
       allow update: if isAdmin()
                     && request.resource.data.uid == resource.data.uid
                     && request.resource.data.email == resource.data.email
                     && request.resource.data.createdAt == resource.data.createdAt
-                    && request.resource.data.role in ["receptionist", "doctor", "admin"];
+                    && request.resource.data.role in ["pending", "receptionist", "doctor", "admin"];
       allow delete: if false;
     }
 
     match /patients/{patientId} {
-      allow read: if signedIn();
+      allow read: if isStaff();
       allow create: if isReceptionist() || isAdmin();
       allow update, delete: if false;
     }
 
     match /visits/{visitId} {
-      allow read: if signedIn();
+      allow read: if isStaff();
       allow create: if (isReceptionist() || isAdmin())
                     && request.resource.data.status == "waiting";
       allow update: if (isDoctor() || isAdmin())
@@ -55,7 +61,7 @@ service cloud.firestore {
     }
 
     match /appointments/{appointmentId} {
-      allow read: if signedIn();
+      allow read: if isStaff();
       allow create: if isReceptionist() || isDoctor() || isAdmin();
       allow update: if isReceptionist() || isDoctor() || isAdmin();
       allow delete: if false;
@@ -63,7 +69,7 @@ service cloud.firestore {
 
     match /activityLogs/{logId} {
       allow read: if isAdmin();
-      allow create: if signedIn()
+      allow create: if isStaff()
                     && request.resource.data.actorUid == request.auth.uid
                     && request.resource.data.action is string
                     && request.resource.data.target is string;

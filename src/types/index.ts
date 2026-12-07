@@ -1,4 +1,6 @@
-export type UserRole = "receptionist" | "doctor" | "admin";
+// "pending" = signed up but not approved by an admin yet. It can read nothing.
+export type UserRole = "pending" | "receptionist" | "doctor" | "admin";
+export type StaffRole = Exclude<UserRole, "pending">;
 
 export interface AppUser {
   uid: string;

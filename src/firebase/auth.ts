@@ -25,7 +25,7 @@ export async function register(email: string, password: string) {
     if (password.length < 6) throw new Error("Password must be at least 6 characters.");
     const uid = newId("user");
     writeDb((d) => {
-      d.users.push({ uid, email: clean, password, role: "receptionist", createdAt: new Date().toISOString() });
+      d.users.push({ uid, email: clean, password, role: "pending", createdAt: new Date().toISOString() });
     });
     setSessionUser(uid);
     return;
@@ -46,10 +46,11 @@ export async function ensureUserProfile(uid: string, email: string) {
   const ref = doc(db, "users", uid);
   const snapshot = await getDoc(ref);
   if (!snapshot.exists()) {
+    // New sign-ups get no access until an admin picks their role (see firestore.rules).
     await setDoc(ref, {
       uid,
       email,
-      role: "receptionist",
+      role: "pending",
       createdAt: serverTimestamp(),
     });
   }
@@ -60,7 +61,7 @@ export async function getUserRole(uid: string): Promise<UserRole | null> {
   const snapshot = await getDoc(doc(db, "users", uid));
   if (!snapshot.exists()) return null;
   const role = snapshot.data().role;
-  return role === "doctor" || role === "receptionist" || role === "admin"
+  return role === "doctor" || role === "receptionist" || role === "admin" || role === "pending"
     ? role
     : null;
 }
