@@ -34,6 +34,33 @@ export default function App() {
     );
   }
 
+  if (role === null || role === "pending") {
+    // Signed in, but no admin has given this account a role yet: show nothing from the clinic.
+    return (
+      <main className="min-h-screen bg-slate-100 p-4">
+        <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 text-slate-700 shadow-sm">
+          <h1 className="text-lg font-semibold">Waiting for approval</h1>
+          <p className="mt-2 text-sm">
+            Your account{user.email ? ` (${user.email})` : ""} exists, but an admin has to give it a role before
+            you can see patients, visits or appointments.
+          </p>
+          {isDemoMode ? (
+            <p className="mt-2 text-sm text-slate-500">
+              Demo: log in as admin@demo.clinic in another tab and pick a role for this account.
+            </p>
+          ) : null}
+          <button
+            onClick={() => void logout()}
+            className="mt-4 inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-sm text-white hover:bg-rose-700"
+          >
+            <LogOut className="size-4" />
+            Logout
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-1.5 text-sm ${isActive ? "bg-blue-600 text-white" : "bg-white text-slate-700"}`;
 

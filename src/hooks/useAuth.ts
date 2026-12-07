@@ -13,7 +13,7 @@ export interface SessionUser {
 export function useAuthState() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [role, setRole] = useState<UserRole>("receptionist");
+  const [role, setRole] = useState<UserRole | null>(null);
 
   useEffect(() => {
     if (isDemoMode) {
@@ -21,17 +21,20 @@ export function useAuthState() {
       return subscribe(() => {
         const demoUser = getSessionUser();
         setUser(demoUser ? { uid: demoUser.uid, email: demoUser.email } : null);
-        if (demoUser) setRole(demoUser.role);
+        setRole(demoUser ? demoUser.role : null);
         setLoading(false);
       });
     }
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
+      setRole(null);
       if (firebaseUser) {
-        await ensureUserProfile(firebaseUser.uid, firebaseUser.email ?? "");
-        const userRole = await getUserRole(firebaseUser.uid);
-        if (userRole) {
-          setRole(userRole);
+        try {
+          await ensureUserProfile(firebaseUser.uid, firebaseUser.email ?? "");
+          setRole(await getUserRole(firebaseUser.uid));
+        } catch (error) {
+          // No profile or no permission: the app shows the "waiting for approval" screen.
+          console.error("Could not load user profile", error);
         }
       }
       setLoading(false);
