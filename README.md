@@ -1,57 +1,64 @@
 # Clinic Management System
 
-Lightweight clinic workflow app for receptionist, doctor, and admin teams.
+The front desk and the doctor's queue for a physiotherapy clinic in Addis Ababa. Reception registers
+patients, checks them in and books appointments; doctors see the waiting room update live and move
+each visit along; an admin decides who gets which role and can see who did what.
 
-**Live demo:** https://clinic-flow-demo-ecru.vercel.app (demo mode, fictional patients)
+**Live demo:** [clinic-flow-demo-ecru.vercel.app](https://clinic-flow-demo-ecru.vercel.app)
+(demo mode, fictional patients, one-click logins)
 
-## Demo mode
+![Reception screen](docs/screenshots/reception.png)
 
-When no Firebase keys are set (`VITE_FIREBASE_API_KEY` empty) or `VITE_DEMO_MODE=true`, the app runs fully in the browser:
+![Doctor's waiting-room queue](docs/screenshots/doctor.png)
 
-- Data lives in `localStorage` (seeded sample clinic: 8 fictional patients, today's queue, appointments, visit history).
-- One-click logins on the login screen: `reception@demo.clinic`, `doctor@demo.clinic`, `admin@demo.clinic` (password `demo1234`).
-- Real-time updates: open two tabs (e.g. receptionist and doctor) and the queue syncs between them.
-- "Reset demo data" in the header restores the sample clinic.
+## What it does
 
-Run it locally with `npm install && npm run dev` and no `.env` file.
+- **Reception**: register a patient (name, phone, card number), check them into the waiting room,
+  book future appointments.
+- **Doctor**: a waiting-room queue that updates the moment reception checks someone in. Start a
+  consultation, complete it, book a follow-up.
+- **Admin**: approve new staff and pick their role, and read the activity log.
+- **Reports** for everyone on staff: patients seen today, this month, or in any date range, with
+  check-in and completion times.
 
-## Stack
+## How it's built
 
-- React + Vite + Tailwind CSS
-- Firebase Auth (Email/Password)
-- Firestore (real-time queue + reports)
-- Firebase Hosting
+- **React 19, Vite, TypeScript, Tailwind 4**, with each role's screen in its own lazy-loaded chunk.
+- **Firebase Auth + Firestore.** The queue is a Firestore listener, so there's no polling and no
+  server of my own to keep running.
+- **Permissions live in `firestore.rules`, not in the UI.** Every read and write is checked against
+  the user's role in `users/{uid}`. New sign-ups start as `pending` and can't read a single patient
+  until an admin gives them a role; patients and visits can't be deleted from the client; visit
+  status can only move forward (waiting → in consultation → completed).
+- **One service interface, two backends.** Components import only from
+  `services/clinicService.ts`, which hands back either the Firestore implementation or a demo one
+  that keeps the same API over `localStorage`. That's how the public demo runs with no Firebase
+  project, and it syncs across tabs: open reception in one and the doctor in another.
 
-## Local Setup
+## Run it
 
-1. Install dependencies:
-   - `npm install`
-2. Create `.env` from `.env.example`.
-3. Start dev server:
-   - `npm run dev`
+```bash
+npm install
+npm run dev     # no .env file = demo mode
+```
 
-## Build
+Demo accounts (password `demo1234`): `reception@demo.clinic`, `doctor@demo.clinic`,
+`admin@demo.clinic`. "Reset demo data" in the header restores the sample clinic.
 
-- `npm run build`
+With a real Firebase project: copy `.env.example` to `.env`, fill in the web config, enable
+Email/Password sign-in, then
 
-## Roles
+```bash
+firebase deploy --only firestore:rules,firestore:indexes
+```
 
-- `receptionist`: patient registration, check-in, appointment booking.
-- `doctor`: queue updates and follow-up appointments.
-- `admin`: role management + activity monitoring.
+and give your own account `role: "admin"` in `users/{uid}` once. After that, approve everyone else
+from the Admin screen.
 
-## Deployment
+## Deploy
 
-- Manual:
-  - `npm run build`
-  - `firebase deploy --only hosting`
-- CI/CD:
-  - Push to `main` to trigger Firebase Hosting workflow.
+`main` deploys to Firebase Hosting through GitHub Actions (`.github/workflows/`); pull requests get
+a preview channel. `npm run build` type-checks and builds into `dist/`.
 
-## Firebase Console Checklist
-
-- Enable Email/Password under Authentication.
-- Publish `firestore.rules`.
-- Create indexes from `firestore.indexes.json`.
-- Set at least one `users/{uid}.role = "admin"` for operations.
-
+`OPERATOR_GUIDE.md` is the guide for clinic staff and `CLIENT_HANDOFF.md` the checklist for handing
+the project over.

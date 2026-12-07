@@ -32,7 +32,7 @@
 ## 5. Architecture / data
 - Collections: users{uid,email,role}, patients{name,phone,cardId,createdAt}, visits{patientId,patientName,status waiting|in-consultation|completed,timestamp (check-in),completedAt (set on complete)}, appointments{patientId,patientName,date,time,notes,status}, activityLogs{actorUid,actorEmail,action,target,createdAt}.
 - Service API: watchPatients/Users/RecentActivity/WaitingRoom/CompletedVisits/Appointments (callback, returns unsubscribe); createPatient, checkInPatient, updateVisitStatus, createAppointment, updateUserRole; getTodayCount/getMonthCount/getRangeCount.
-- New users default to role receptionist (ensureUserProfile).
+- New users get role `pending` (ensureUserProfile) until an admin picks their role in the Admin screen.
 
 ## 6. Conventions
 - Components only import from `services/clinicService` and `firebase/auth`; never from firebase SDK directly.
@@ -52,6 +52,7 @@
 - [x] Visit `completedAt` (both services; Reports shows Checked In + Completed At)
 
 ## 8. Gotchas
+- Security fix (branch `fix/staff-approval`, 2026-12-07): new sign-ups are `pending` and see "Waiting for approval"; firestore.rules only let receptionist/doctor/admin read patients, visits and appointments. Before this, sign-ups became receptionists and any signed-in user could read every patient. Deploy the rules (`firebase deploy --only firestore:rules`) together with the code; either half alone just blocks new sign-ups. Then check `users` for accounts nobody recognises.
 - Firebase Hosting CI deploys on every push to main (uses repo secrets); keep real mode working. Passed after demo-mode commit.
 - Old visits (and old demo localStorage) lack completedAt; UI falls back to check-in time. Report counts still filter on `timestamp` (existing index); switching to completedAt needs a new Firestore index.
 - Vite 8 (rolldown): `build.rollupOptions.output.manualChunks` function form works (vite.config.ts).
