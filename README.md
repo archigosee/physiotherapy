@@ -1,57 +1,42 @@
-# Clinic Management System
+# Clinic Flow: clinic management for a physiotherapy practice
 
-Lightweight clinic workflow app for receptionist, doctor, and admin teams.
+A front-desk-to-doctor workflow app built for a physiotherapy clinic in Addis Ababa. Reception
+registers and checks in patients, doctors work a live waiting-room queue, and admins manage staff
+roles and see an audit log of who did what.
 
-**Live demo:** https://clinic-flow-demo-ecru.vercel.app (demo mode, fictional patients)
+**Live demo:** [clinic-flow-demo-ecru.vercel.app](https://clinic-flow-demo-ecru.vercel.app)
+(fictional patients, one-click logins for each role)
 
-## Demo mode
+<!-- Screenshots: add docs/screenshots/queue.png, reception.png, reports.png -->
 
-When no Firebase keys are set (`VITE_FIREBASE_API_KEY` empty) or `VITE_DEMO_MODE=true`, the app runs fully in the browser:
+## What it does
 
-- Data lives in `localStorage` (seeded sample clinic: 8 fictional patients, today's queue, appointments, visit history).
-- One-click logins on the login screen: `reception@demo.clinic`, `doctor@demo.clinic`, `admin@demo.clinic` (password `demo1234`).
-- Real-time updates: open two tabs (e.g. receptionist and doctor) and the queue syncs between them.
-- "Reset demo data" in the header restores the sample clinic.
+- **Three roles, three screens.** Receptionist: register, check in, book appointments. Doctor: the
+  live queue, visit notes and follow-ups. Admin: staff roles and an activity log.
+- **Live queue.** Firestore listeners keep every screen in step, so a patient checked in at the desk
+  shows up on the doctor's screen at once. In demo mode two browser tabs sync the same way.
+- **Reports.** Daily, monthly and date-range patient counts.
+- **Demo mode with no keys.** With no Firebase config the app runs entirely in the browser on a
+  seeded sample clinic (8 fictional patients), so anyone can try it in a minute.
 
-Run it locally with `npm install && npm run dev` and no `.env` file.
+## How it's built
 
-## Stack
+React, Vite and TypeScript, Tailwind CSS, Firebase Auth (email and password) and Firestore,
+deployed on Vercel. Each role's access is enforced in `firestore.rules`, not only hidden in the UI.
 
-- React + Vite + Tailwind CSS
-- Firebase Auth (Email/Password)
-- Firestore (real-time queue + reports)
-- Firebase Hosting
+## Run it
 
-## Local Setup
+```bash
+npm install
+npm run dev          # demo mode, no .env needed
+```
 
-1. Install dependencies:
-   - `npm install`
-2. Create `.env` from `.env.example`.
-3. Start dev server:
-   - `npm run dev`
+To use a real Firebase project, copy `.env.example` to `.env` and fill in the `VITE_FIREBASE_*` values.
 
-## Build
+Demo logins: `reception@demo.clinic`, `doctor@demo.clinic`, `admin@demo.clinic` (password `demo1234`).
 
-- `npm run build`
+## What I'd do next
 
-## Roles
-
-- `receptionist`: patient registration, check-in, appointment booking.
-- `doctor`: queue updates and follow-up appointments.
-- `admin`: role management + activity monitoring.
-
-## Deployment
-
-- Manual:
-  - `npm run build`
-  - `firebase deploy --only hosting`
-- CI/CD:
-  - Push to `main` to trigger Firebase Hosting workflow.
-
-## Firebase Console Checklist
-
-- Enable Email/Password under Authentication.
-- Publish `firestore.rules`.
-- Create indexes from `firestore.indexes.json`.
-- Set at least one `users/{uid}.role = "admin"` for operations.
-
+- Offline check-in that syncs when the connection comes back
+- Amharic interface
+- SMS appointment reminders
